@@ -1,100 +1,182 @@
-# DocMind — Document-based RAG Question Answering System
+DocMind — Document-based RAG Question Answering System
+Overview
 
-Upload a PDF or TXT file and ask questions about it. Answers come **only**
-from the content of that document — never from the internet or the AI's
-general knowledge.
+DocMind is a Python-based RAG application that allows users to upload PDF or TXT documents and ask questions about their content.
 
-## How it works
+The system retrieves relevant information from the uploaded document and uses Google Gemini to generate answers based on the retrieved context.
 
-This is a RAG (Retrieval-Augmented Generation) project. It runs in two phases:
+Features
+Upload PDF and TXT documents.
+Extract text from uploaded documents.
+Split documents into smaller overlapping chunks.
+Generate embeddings using Sentence Transformers.
+Store document chunks and embeddings locally.
+Perform cosine similarity search.
+Retrieve the most relevant document sections.
+Generate answers using Google Gemini.
+Provides document-based answers instead of relying on general AI knowledge.
+Simple web interface using Streamlit.
+Supports local document processing.
+How It Works
 
-**Phase 1 — Ingestion (runs once, when you upload a file)**
-1. **Upload document** — PDF or TXT file, saved to `uploaded_docs/`
-2. **Extract text** — `pypdf` reads the raw text out of the file
-3. **Split into chunks** — text is cut into ~800-character overlapping pieces
-4. **Create embeddings** — `sentence-transformers` (MiniLM model) turns each
-   chunk into a vector of numbers that captures its meaning
-5. **Save to vector store** — chunks and their vectors are saved to
-   `vector_store/chunks.json` and `vector_store/embeddings.npy`
+The project uses a Retrieval-Augmented Generation (RAG) pipeline.
 
-**Phase 2 — Query (runs every time you ask a question)**
-1. **Type a question** — in the chat box
-2. **Embed the question** — using the same MiniLM model as the chunks
-3. **Find similar chunks** — cosine similarity search against the vector store
-4. **Build a prompt** — the question + only the top matching chunks
-5. **Gemini generates the answer** — grounded strictly in that context, with
-   instructions to say "I cannot find that in the document" if the answer
-   isn't there
-
-Everything in Phase 1 and steps 1–3 of Phase 2 runs **locally on your
-computer**, for free, with no internet required. Only the final step sends
-your question and the matched chunks to Google's Gemini API to generate the
-answer text.
-
-## Project structure
-
-```
+Document Upload
+       ↓
+Text Extraction
+       ↓
+Text Chunking
+       ↓
+Embedding Generation
+       ↓
+Vector Store
+       ↓
+Question
+       ↓
+Question Embedding
+       ↓
+Similarity Search
+       ↓
+Relevant Chunks
+       ↓
+Gemini API
+       ↓
+Answer
+Document Processing
+The user uploads a PDF or TXT file.
+pypdf extracts the text from the document.
+The text is divided into approximately 800-character overlapping chunks.
+Sentence Transformers generates embeddings for each chunk.
+The chunks and embeddings are stored in the local vector store.
+Question Answering
+The user enters a question.
+The question is converted into an embedding.
+Cosine similarity is used to find relevant document chunks.
+The most relevant chunks are added to the prompt.
+Google Gemini generates an answer using the retrieved context.
+If the information cannot be found in the document, the system is instructed to respond accordingly.
+Technologies Used
+Component	Technology
+Programming Language	Python
+Web Interface	Streamlit
+Text Extraction	pypdf
+Embeddings	Sentence Transformers
+Embedding Model	all-MiniLM-L6-v2
+Similarity Search	NumPy
+AI Model	Google Gemini API
+Environment Variables	python-dotenv
+Project Structure
 RAG Project/
-├── app.py              # Streamlit UI — the screen you interact with
-├── rag_engine.py        # The "brain" — ingestion + retrieval + generation
-├── requirements.txt      # List of Python packages this project needs
-├── .env                 # Your private Gemini API key (not shared/committed)
-├── uploaded_docs/        # Uploaded files get saved here
-└── vector_store/         # Saved chunks + embeddings live here
+├── app.py
+├── rag_engine.py
+├── requirements.txt
+├── .env
+├── uploaded_docs/
+└── vector_store/
     ├── chunks.json
     └── embeddings.npy
-```
+Requirements
+Python 3.x
+Modern web browser
+Google Gemini API key
 
-## Setup
+No separate database or vector database server is required.
 
-1. **Create and activate a virtual environment**
-   ```
-   python -m venv venv
-   venv\Scripts\activate        # Windows
-   ```
+Setup
+1. Create a Virtual Environment
+python -m venv venv
 
-2. **Install the required packages**
-   ```
-   pip install -r requirements.txt
-   ```
+Activate the environment on Windows:
 
-3. **Get a free Gemini API key**
-   - Go to [aistudio.google.com](https://aistudio.google.com), sign in, click
-     **Get API key** → **Create API key**
-   - No credit card required for the free tier
+venv\Scripts\activate
+2. Install Dependencies
+pip install -r requirements.txt
+3. Configure the API Key
 
-4. **Create a `.env` file** in the project folder with:
-   ```
-   GOOGLE_API_KEY=your_key_here
-   ```
+Create a .env file in the project directory:
 
-5. **Run the app**
-   ```
-   streamlit run app.py
-   ```
-   This opens the app in your browser automatically.
+GOOGLE_API_KEY=your_key_here
 
-## Tech stack
+Add your Google Gemini API key as the value.
 
-| Purpose | Tool |
-|---|---|
-| Web interface | Streamlit |
-| Text extraction | pypdf |
-| Embeddings (local, free) | sentence-transformers (all-MiniLM-L6-v2) |
-| Similarity search | numpy (cosine similarity) |
-| Answer generation | Google Gemini API (gemini-3.6-flash) |
-| Config / secrets | python-dotenv |
+Do not upload the .env file to GitHub.
 
-## Notes
+4. Run the Application
+streamlit run app.py
 
-- If you see a `404 model not found` error from Gemini, Google has likely
-  retired the model name in use — check
-  [ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models)
-  for the current model ID and update the `genai.GenerativeModel(...)` line
-  in `rag_engine.py`.
-- Uploading a new document clears the previous chat history and rebuilds the
-  vector store from scratch — one document is "active" at a time.
-- To freeze your exact working setup for future reuse, run:
-  ```
-  pip freeze > requirements.txt
-  ```
+The application will open in your web browser.
+
+Usage
+Start the Streamlit application.
+Upload a PDF or TXT document.
+Wait for the document to finish processing.
+Enter a question related to the uploaded document.
+Submit the question.
+View the generated answer.
+
+When a new document is uploaded, the previous document processing and chat history are replaced.
+
+Local Processing
+
+The following operations are performed locally:
+
+Document text extraction
+Text chunking
+Embedding generation
+Vector storage
+Similarity search
+
+The question and relevant document chunks are sent to the Google Gemini API only for generating the final answer.
+
+Notes
+
+If you receive a 404 model not found error from Gemini, the model name being used may no longer be available. Check the currently supported Gemini model and update the model configuration in rag_engine.py.
+
+To update the requirements file with the packages installed in your environment:
+
+pip freeze > requirements.txt
+GitHub Setup
+
+Make sure your .gitignore contains:
+
+venv/
+.venv/
+.env
+__pycache__/
+*.pyc
+.idea/
+vector_store/
+uploaded_docs/
+
+This prevents your virtual environment, API key, and generated files from being uploaded to GitHub.
+
+Concepts Covered
+Retrieval-Augmented Generation
+Natural Language Processing
+Text Embeddings
+Semantic Search
+Vector Similarity
+Document Processing
+Prompt Construction
+Generative AI
+Streamlit
+Environment Variables
+Future Enhancements
+Support multiple documents at the same time.
+Add document source citations.
+Add page-level references.
+Add conversation history.
+Support additional document formats.
+Add document summarization.
+Improve the retrieval algorithm.
+Add user authentication.
+Add a more advanced chat interface.
+Disclaimer
+
+This project is developed for educational purposes. The generated answers depend on the quality of the uploaded document, retrieval process, and AI model response.
+
+Author
+
+Kotapati Dhananjay
+
+GitHub: https://github.com/KotapatiDhananjay
